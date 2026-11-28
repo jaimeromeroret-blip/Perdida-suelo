@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f3a5f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Pérdida en suelo</title>
+<style>
+  :root{
+    --azul:#1f3a5f; --azul2:#2d5486; --fondo:#f2f4f7; --tarjeta:#fff; --texto:#1b1f24; --gris:#6b7280; --borde:#d6dae0;
+    --verde:#1f9d55; --amarillo:#e0a800; --rojo:#d64545;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--fondo);color:var(--texto);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px}
+  header{position:sticky;top:0;z-index:5;background:var(--azul);color:#fff;padding:10px 14px calc(10px) 14px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  header h1{font-size:18px;margin:0;font-weight:700}
+  #estado{font-size:13px;background:rgba(255,255,255,.15);padding:4px 10px;border-radius:999px;white-space:nowrap;border:0;color:#fff}
+  nav{display:flex;background:var(--azul2);position:sticky;top:44px;z-index:4}
+  nav button{flex:1;background:none;border:0;color:#cfdcec;padding:12px 4px;font-size:15px;font-weight:600;border-bottom:3px solid transparent}
+  nav button.activo{color:#fff;border-bottom-color:#fff}
+  main{padding:12px;max-width:640px;margin:0 auto;padding-bottom:40px}
+  .tarjeta{background:var(--tarjeta);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  label{display:block;font-size:13px;color:var(--gris);margin-bottom:4px;font-weight:600}
+  input,select{width:100%;font-size:17px;padding:11px 10px;border:1px solid var(--borde);border-radius:10px;background:#fff;color:var(--texto)}
+  .fila{display:flex;gap:10px}
+  .fila>div{flex:1;min-width:0}
+  .campo{margin-bottom:10px}
+  .toggle{display:flex;gap:8px}
+  .toggle button{flex:1;padding:12px;border-radius:10px;border:2px solid var(--borde);background:#fff;font-size:15px;font-weight:700;color:var(--gris)}
+  .toggle button.sel{border-color:var(--azul);background:#e8eef7;color:var(--azul)}
+  .contador{text-align:center}
+  .numero{font-size:84px;font-weight:800;line-height:1;margin:6px 0 2px}
+  .sub{color:var(--gris);font-size:14px}
+  .botones{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:12px}
+  .botones button{font-size:30px;font-weight:800;padding:18px 0;border-radius:14px;border:0;color:#fff;background:var(--azul2);touch-action:manipulation}
+  .botones .menos{background:#8a94a3}
+  .botones .mas{background:var(--azul);font-size:38px}
+  .acciones{display:flex;gap:10px;margin-top:10px}
+  .btn{flex:1;padding:15px;border-radius:12px;border:0;font-size:17px;font-weight:700;background:var(--azul);color:#fff}
+  .btn.sec{background:#e5e8ec;color:var(--texto)}
+  .btn.peligro{background:#fbe9e9;color:var(--rojo)}
+  #resultado{display:none;border-radius:14px;padding:16px;color:#fff;text-align:center;margin-bottom:12px}
+  #resultado .grande{font-size:28px;font-weight:800}
+  #resultado .detalle{font-size:16px;margin-top:6px}
+  .verde{background:var(--verde)} .amarillo{background:var(--amarillo);color:#1b1f24!important} .rojo{background:var(--rojo)} .testigo{background:#6b7280}
+  .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:8px 4px;border-bottom:1px solid #eceff3;text-align:right}
+  th:first-child,td:first-child{text-align:left}
+  th{font-size:12px;color:var(--gris);font-weight:700}
+  tr.total td{font-weight:800;border-top:2px solid var(--borde)}
+  .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;color:#fff}
+  .lista .item{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #eceff3;font-size:14px}
+  .lista .item .txt{flex:1}
+  .lista .item button{border:0;background:#fbe9e9;color:var(--rojo);border-radius:8px;padding:6px 10px;font-weight:700}
+  h2{font-size:16px;margin:0 0 10px}
+  .vacio{color:var(--gris);font-size:14px;text-align:center;padding:10px}
+  .oculto{display:none}
+  #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1b1f24;color:#fff;padding:12px 18px;border-radius:12px;font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%;text-align:center;z-index:10}
+  #toast.ver{opacity:.95}
+  .nota{font-size:13px;color:var(--gris);margin-top:6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Pérdida en suelo</h1>
+  <button id="estado" type="button">—</button>
+</header>
+<nav>
+  <button data-tab="contar" class="activo">Contar</button>
+  <button data-tab="resumen">Resumen</button>
+  <button data-tab="registros">Registros</button>
+  <button data-tab="ajustes">Ajustes</button>
+</nav>
+<main>
+
+<!-- ============ CONTAR ============ -->
+<section id="tab-contar">
+  <div class="tarjeta">
+    <div class="fila">
+      <div class="campo"><label for="cuartel">Cuartel</label><select id="cuartel"></select></div>
+      <div class="campo"><label for="hilera">N° hilera</label><input id="hilera" type="number" inputmode="numeric" placeholder="Ej: 45"></div>
+    </div>
+    <div class="fila">
+      <div class="campo"><label for="cuadrilla">Cuadrilla</label><input id="cuadrilla" list="lista-cuadrillas" placeholder="Ej: C4" autocomplete="off"></div>
+      <div class="campo"><label for="supervisor">Supervisor</label><input id="supervisor" list="lista-supervisores" placeholder="Nombre" autocomplete="off"></div>
+    </div>
+    <datalist id="lista-cuadrillas"></datalist>
+    <datalist id="lista-supervisores"></datalist>
+    <label>Tipo de punto</label>
+    <div class="toggle" id="tipo">
+      <button type="button" data-tipo="Cosechada">Hilera cosechada</button>
+      <button type="button" data-tipo="Testigo sin cosechar">Testigo (sin cosechar)</button>
+    </div>
+  </div>
+
+  <div id="resultado"></div>
+
+  <div class="tarjeta contador">
+    <div class="sub">Bayas frescas en 1 metro lineal</div>
+    <div class="numero" id="numero">0</div>
+    <div class="sub" id="previo">≈ 0,0 kg por hilera</div>
+    <div class="botones">
+      <button class="menos" id="menos1" type="button">−1</button>
+      <button class="mas" id="mas1" type="button">+1</button>
+      <button id="mas5" type="button">+5</button>
+    </div>
+    <div class="acciones">
+      <button class="btn sec" id="reiniciar" type="button">Reiniciar</button>
+      <button class="btn" id="guardar" type="button">Guardar punto</button>
+    </div>
+    <div class="campo" style="margin-top:10px;text-align:left"><label for="obs">Observación (opcional)</label><input id="obs" placeholder="Ej: fruta sobremadura"></div>
+  </div>
+
+  <div class="tarjeta" id="hoy-cuadrilla"></div>
+</section>
+
+<!-- ============ RESUMEN ============ -->
+<section id="tab-resumen" class="oculto">
+  <div class="tarjeta">
+    <label for="fecha-resumen">Fecha</label>
+    <input id="fecha-resumen" type="date">
+  </div>
+  <div class="tarjeta">
+    <h2>Por cuadrilla</h2>
+    <div id="tabla-cuadrillas"></div>
+    <div class="nota">Promedio de las hileras cosechadas (sin restar la caída natural).</div>
+  </div>
+  <div class="tarjeta">
+    <h2>Por cuartel (pérdida estimada de la pasada)</h2>
+    <div id="tabla-cuarteles" class="scroll"></div>
+    <div class="nota">Bayas/m por cosecha = promedio cosechada − promedio testigo. kg del cuartel = kg por hilera × hileras productivas estimadas (há ÷ distancia × largo).</div>
+  </div>
+</section>
+
+<!-- ============ REGISTROS ============ -->
+<section id="tab-registros" class="oculto">
+  <div class="tarjeta">
+    <label for="fecha-registros">Fecha</label>
+    <input id="fecha-registros" type="date">
+  </div>
+  <div class="tarjeta lista" id="lista-registros"></div>
+  <div class="acciones">
+    <button class="btn" id="sincronizar" type="button">Enviar a Google</button>
+    <button class="btn sec" id="exportar" type="button">Descargar CSV</button>
+  </div>
+</section>
+
+<!-- ============ AJUSTES ============ -->
+<section id="tab-ajustes" class="oculto">
+  <div class="tarjeta">
+    <h2>Parámetros</h2>
+    <div class="fila">
+      <div class="campo"><label for="cfg-peso">Peso de baya (g)</label><input id="cfg-peso" type="number" step="0.01" inputmode="decimal"></div>
+      <div class="campo"><label for="cfg-bandeja">kg por bandeja</label><input id="cfg-bandeja" type="number" step="0.01" inputmode="decimal"></div>
+    </div>
+    <div class="fila">
+      <div class="campo"><label for="cfg-largo">Largo hilera (m)</label><input id="cfg-largo" type="number" inputmode="decimal"></div>
+      <div class="campo"><label for="cfg-dist">Entre hileras (m)</label><input id="cfg-dist" type="number" step="0.1" inputmode="decimal"></div>
+    </div>
+    <div class="fila">
+      <div class="campo"><label for="cfg-verde">Verde hasta (bayas/m)</label><input id="cfg-verde" type="number" inputmode="numeric"></div>
+      <div class="campo"><label for="cfg-amarillo">Amarillo hasta (bayas/m)</label><input id="cfg-amarillo" type="number" inputmode="numeric"></div>
+    </div>
+    <div class="nota">Peso de baya: pesa 100 bayas de la variedad que están cosechando y divide por 100.</div>
+  </div>
+  <div class="tarjeta">
+    <h2>Conexión con Google Sheets</h2>
+    <div class="campo"><label for="cfg-url">URL de la aplicación web (Apps Script)</label><input id="cfg-url" type="url" placeholder="https://script.google.com/macros/s/.../exec"></div>
+    <div class="acciones">
+      <button class="btn" id="guardar-cfg" type="button">Guardar ajustes</button>
+      <button class="btn sec" id="probar" type="button">Probar conexión</button>
+    </div>
+  </div>
+</section>
+
+</main>
+<div id="toast"></div>
+
+<script>
+// ---------- Datos del campo (há productivas, sin Duke 2024) ----------
+const SECTORES = {
+  "1A":3.24,"2A":4.16,"3A":4.57,"4A":3.77,"5A":3.54,
+  "1B":1.37,"2B":1.90,"3B":2.37,"4B":2.82,"5B":3.19,
+  "1C":6.53,"2C":6.87,"3C":7.07,"4C":6.80,"5C":5.86,
+  "1D":4.15,"2D":4.70,"3D":5.16,"4D":5.40,"5D":5.10
+};
+const CUARTELES = Object.keys(SECTORES);
+
+// ---------- Almacenamiento local ----------
+const LS = {reg:'ps_registros', cfg:'ps_config', form:'ps_form'};
+const CFG_INICIAL = {pesoBaya:2, kgBandeja:3.44, largo:125, distancia:3, verde:5, amarillo:15, url:''};
+function leer(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
+function escribir(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){ aviso('No se pudo guardar en el teléfono'); } }
+
+let cfg = Object.assign({}, CFG_INICIAL, leer(LS.cfg, {}));
+let registros = leer(LS.reg, []);
+let form = Object.assign({cuartel:'1A', cuadrilla:'', supervisor:'', tipo:'Cosechada', hilera:''}, leer(LS.form, {}));
+let conteo = 0;
+let sincronizando = false;
+
+// ---------- Utilidades ----------
+const $ = id => document.getElementById(id);
+function hoy(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function hora(){ const d=new Date(); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+function fmt(n, dec){ dec = dec===undefined?1:dec; return Number(n).toLocaleString('es-CL',{minimumFractionDigits:dec,maximumFractionDigits:dec}); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function kgPorHilera(bayas, peso){ return bayas * (peso||cfg.pesoBaya) * cfg.largo / 1000; }
+function hilerasCuartel(c){ return SECTORES[c] * 10000 / (cfg.distancia * cfg.largo); }
+function semaforo(bayas){
+  if (bayas <= cfg.verde) return {txt:'Bien', emoji:'🟢', cls:'verde'};
+  if (bayas <= cfg.amarillo) return {txt:'Apretar la mano', emoji:'🟡', cls:'amarillo'};
+  return {txt:'Corregir', emoji:'🔴', cls:'rojo'};
+}
+function promedio(arr){ return arr.length ? arr.reduce((a,b)=>a+b,0)/arr.length : null; }
+function vibrar(){ if (navigator.vibrate) navigator.vibrate(15); }
+let toastTimer;
+function aviso(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('ver'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('ver'), 2600); }
+
+// ---------- Pestañas ----------
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('activo', x===b));
+  document.querySelectorAll('main > section').forEach(s => s.classList.toggle('oculto', s.id !== 'tab-'+b.dataset.tab));
+  render();
+}));
+
+// ---------- Formulario de conteo ----------
+function iniciarFormulario(){
+  $('cuartel').innerHTML = CUARTELES.map(c => '<option>'+c+'</option>').join('');
+  $('cuartel').value = form.cuartel;
+  $('cuadrilla').value = form.cuadrilla;
+  $('supervisor').value = form.supervisor;
+  $('hilera').value = form.hilera;
+  marcarTipo();
+  ['cuartel','cuadrilla','supervisor','hilera'].forEach(id => $(id).addEventListener('input', () => {
+    form[id] = $(id).value.trim(); escribir(LS.form, form); renderHoyCuadrilla();
+  }));
+  document.querySelectorAll('#tipo button').forEach(b => b.addEventListener('click', () => {
+    form.tipo = b.dataset.tipo; escribir(LS.form, form); marcarTipo();
+  }));
+}
+function marcarTipo(){ document.querySelectorAll('#tipo button').forEach(b => b.classList.toggle('sel', b.dataset.tipo === form.tipo)); }
+
+function mostrarConteo(){
+  $('numero').textContent = conteo;
+  $('previo').textContent = '≈ ' + fmt(kgPorHilera(conteo)) + ' kg por hilera';
+}
+function cambiar(n){ conteo = Math.max(0, conteo + n); vibrar(); mostrarConteo(); $('resultado').style.display='none'; }
+$('mas1').addEventListener('click', () => cambiar(1));
+$('mas5').addEventListener('click', () => cambiar(5));
+$('menos1').addEventListener('click', () => cambiar(-1));
+$('reiniciar').addEventListener('click', () => { conteo = 0; mostrarConteo(); $('resultado').style.display='none'; });
+
+$('guardar').addEventListener('click', () => {
+  const cuadrilla = $('cuadrilla').value.trim();
+  const hilera = $('hilera').value.trim();
+  if (!hilera){ aviso('Escribe el N° de hilera'); $('hilera').focus(); return; }
+  if (form.tipo === 'Cosechada' && !cuadrilla){ aviso('Escribe la cuadrilla'); $('cuadrilla').focus(); return; }
+  const esTestigo = form.tipo !== 'Cosechada';
+  const kg = esTestigo ? null : kgPorHilera(conteo);
+  const s = semaforo(conteo);
+  const r = {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2,7),
+    fecha: hoy(), hora: hora(),
+    cuartel: $('cuartel').value, cuadrilla: cuadrilla, supervisor: $('supervisor').value.trim(),
+    hilera: hilera, tipo: form.tipo, bayas: conteo, pesoBaya: cfg.pesoBaya,
+    kgHilera: kg === null ? '' : Math.round(kg*100)/100,
+    bandejasHilera: kg === null ? '' : Math.round(kg/cfg.kgBandeja*100)/100,
+    semaforo: esTestigo ? 'Testigo' : s.emoji + ' ' + s.txt,
+    obs: $('obs').value.trim(), enviado: false
+  };
+  registros.push(r);
+  escribir(LS.reg, registros);
+
+  const res = $('resultado');
+  res.className = esTestigo ? 'testigo' : s.cls;
+  res.innerHTML = esTestigo
+    ? '<div class="grande">Testigo guardado</div><div class="detalle">' + conteo + ' bayas/m de caída natural · hilera ' + esc(hilera) + '</div>'
+    : '<div class="grande">' + s.emoji + ' ' + s.txt + '</div><div class="detalle">' + conteo + ' bayas/m → ' + fmt(kg) + ' kg por hilera (' + fmt(kg/cfg.kgBandeja) + ' bandejas)</div>';
+  res.style.display = 'block';
+  if (navigator.vibrate) navigator.vibrate([30,40,30]);
+
+  conteo = 0; mostrarConteo(); $('obs').value = '';
+  aviso('Punto guardado');
+  render();
+  sincronizar(false);
+});
+
+// ---------- Resúmenes ----------
+function delDia(fecha){ return registros.filter(r => r.fecha === fecha); }
+
+function renderHoyCuadrilla(){
+  const c = $('cuadrilla').value.trim();
+  const caja = $('hoy-cuadrilla');
+  if (!c){ caja.innerHTML = '<div class="vacio">Escribe la cuadrilla para ver su promedio de hoy.</div>'; return; }
+  const pts = delDia(hoy()).filter(r => r.cuadrilla === c && r.tipo === 'Cosechada');
+  if (!pts.length){ caja.innerHTML = '<div class="vacio">Cuadrilla ' + esc(c) + ': sin puntos hoy.</div>'; return; }
+  const p = promedio(pts.map(r => r.bayas));
+  const s = semaforo(p);
+  caja.innerHTML = '<h2>Cuadrilla ' + esc(c) + ' hoy</h2>' +
+    '<div>' + pts.length + ' puntos · promedio <b>' + fmt(p) + ' bayas/m</b> · ' + fmt(kgPorHilera(p)) + ' kg por hilera ' +
+    '<span class="pill ' + s.cls + '">' + s.emoji + ' ' + s.txt + '</span></div>';
+}
+
+function renderResumen(){
+  const fecha = $('fecha-resumen').value || hoy();
+  const dia = delDia(fecha);
+
+  // Por cuadrilla
+  const porCuad = {};
+  dia.filter(r => r.tipo === 'Cosechada').forEach(r => { (porCuad[r.cuadrilla] = porCuad[r.cuadrilla] || []).push(r); });
+  const nombres = Object.keys(porCuad).sort((a,b) => a.localeCompare(b, 'es', {numeric:true}));
+  if (!nombres.length){
+    $('tabla-cuadrillas').innerHTML = '<div class="vacio">Sin conteos de hileras cosechadas en esta fecha.</div>';
+  } else {
+    let h = '<table><tr><th>Cuadrilla</th><th>Puntos</th><th>Bayas/m</th><th>kg/hilera</th><th></th></tr>';
+    nombres.forEach(n => {
+      const pts = porCuad[n];
+      const p = promedio(pts.map(r => r.bayas));
+      const kg = promedio(pts.map(r => kgPorHilera(r.bayas, r.pesoBaya)));
+      const s = semaforo(p);
+      h += '<tr><td>' + esc(n) + '<div class="nota" style="margin:0">' + esc(pts[pts.length-1].supervisor) + '</div></td><td>' + pts.length + '</td><td>' + fmt(p) + '</td><td>' + fmt(kg,2) + '</td><td><span class="pill ' + s.cls + '">' + s.emoji + '</span></td></tr>';
+    });
+    $('tabla-cuadrillas').innerHTML = h + '</table>';
+  }
+
+  // Por cuartel
+  const filas = [];
+  let totKg = 0, totBand = 0;
+  CUARTELES.forEach(c => {
+    const cos = dia.filter(r => r.cuartel === c && r.tipo === 'Cosechada');
+    if (!cos.length) return;
+    const tes = dia.filter(r => r.cuartel === c && r.tipo !== 'Cosechada');
+    const pC = promedio(cos.map(r => r.bayas));
+    const pT = tes.length ? promedio(tes.map(r => r.bayas)) : 0;
+    const neto = Math.max(0, pC - pT);
+    const peso = promedio(cos.map(r => r.pesoBaya || cfg.pesoBaya));
+    const kgH = kgPorHilera(neto, peso);
+    const hil = hilerasCuartel(c);
+    const kgC = kgH * hil;
+    const band = kgC / cfg.kgBandeja;
+    totKg += kgC; totBand += band;
+    filas.push('<tr><td>' + c + '</td><td>' + fmt(pC) + '</td><td>' + (tes.length ? fmt(pT) : '—') + '</td><td>' + fmt(kgH,2) + '</td><td>' + fmt(hil,0) + '</td><td><b>' + fmt(kgC,0) + '</b></td><td>' + fmt(band,0) + '</td></tr>');
+  });
+  if (!filas.length){
+    $('tabla-cuarteles').innerHTML = '<div class="vacio">Sin datos en esta fecha.</div>';
+  } else {
+    $('tabla-cuarteles').innerHTML = '<table><tr><th>Cuartel</th><th>Bayas/m</th><th>Testigo</th><th>kg/ hilera</th><th>Hileras</th><th>kg cuartel</th><th>Band.</th></tr>' +
+      filas.join('') + '<tr class="total"><td>Total</td><td></td><td></td><td></td><td></td><td>' + fmt(totKg,0) + '</td><td>' + fmt(totBand,0) + '</td></tr></table>';
+  }
+}
+
+function renderRegistros(){
+  const fecha = $('fecha-registros').value || hoy();
+  const dia = delDia(fecha).slice().reverse();
+  if (!dia.length){ $('lista-registros').innerHTML = '<div class="vacio">Sin registros en esta fecha.</div>'; return; }
+  $('lista-registros').innerHTML = dia.map(r =>
+    '<div class="item"><div class="txt"><b>' + esc(r.hora) + '</b> · ' + esc(r.cuartel) + ' · H' + esc(r.hilera) + ' · ' + esc(r.cuadrilla || '—') +
+    '<br>' + (r.tipo === 'Cosechada' ? esc(r.semaforo) : 'Testigo') + ' · <b>' + r.bayas + ' bayas/m</b>' + (r.obs ? ' · ' + esc(r.obs) : '') + '</div>' +
+    (r.enviado ? '<span title="Enviado">✅</span>' : '<span title="Pendiente">⏳</span><button data-borrar="' + esc(r.id) + '">Borrar</button>') + '</div>'
+  ).join('');
+  document.querySelectorAll('[data-borrar]').forEach(b => b.addEventListener('click', () => {
+    if (!confirm('¿Borrar este punto?')) return;
+    registros = registros.filter(r => r.id !== b.dataset.borrar);
+    escribir(LS.reg, registros); render();
+  }));
+}
+
+function renderListas(){
+  const unicos = campo => [...new Set(registros.map(r => r[campo]).filter(Boolean))].sort();
+  $('lista-cuadrillas').innerHTML = unicos('cuadrilla').map(v => '<option value="' + esc(v) + '">').join('');
+  $('lista-supervisores').innerHTML = unicos('supervisor').map(v => '<option value="' + esc(v) + '">').join('');
+}
+
+function actualizarEstado(texto){
+  const pend = registros.filter(r => !r.enviado).length;
+  $('estado').textContent = texto || (pend ? '⏳ ' + pend + ' por enviar' : (cfg.url ? '✅ Al día' : '📱 Solo en teléfono'));
+}
+
+function render(){ renderHoyCuadrilla(); renderResumen(); renderRegistros(); renderListas(); actualizarEstado(); }
+
+// ---------- Sincronización con Google Sheets ----------
+async function sincronizar(manual){
+  const pend = registros.filter(r => !r.enviado);
+  if (!pend.length){ if (manual) aviso('No hay registros pendientes'); actualizarEstado(); return; }
+  if (!cfg.url){ if (manual) aviso('Falta la URL de Google en Ajustes'); return; }
+  if (!navigator.onLine){ if (manual) aviso('Sin señal: quedan guardados en el teléfono'); return; }
+  if (sincronizando) return;
+  sincronizando = true; actualizarEstado('Enviando…');
+  try {
+    const lote = pend.slice(0, 200);
+    const resp = await fetch(cfg.url, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({registros: lote})});
+    const data = await resp.json();
+    if (!data.ok) throw new Error(data.error || 'respuesta inválida');
+    const ids = new Set(data.ids || []);
+    registros.forEach(r => { if (ids.has(r.id)) r.enviado = true; });
+    escribir(LS.reg, registros);
+    if (manual) aviso('Enviados ' + ids.size + ' registros');
+  } catch (e) {
+    if (manual) aviso('No se pudo enviar: ' + e.message);
+  } finally {
+    sincronizando = false; render();
+    if (registros.some(r => !r.enviado) && manual) { /* quedan más: el usuario puede volver a tocar */ }
+  }
+}
+$('sincronizar').addEventListener('click', () => sincronizar(true));
+$('estado').addEventListener('click', () => sincronizar(true));
+window.addEventListener('online', () => sincronizar(false));
+
+// ---------- Exportar CSV ----------
+$('exportar').addEventListener('click', () => {
+  const cols = ['fecha','hora','cuartel','cuadrilla','supervisor','hilera','tipo','bayas','pesoBaya','kgHilera','bandejasHilera','semaforo','obs'];
+  const cab = ['Fecha','Hora','Cuartel','Cuadrilla','Supervisor','N° hilera','Tipo de punto','Bayas en 1 m','Peso baya (g)','kg perdidos por hilera','Bandejas por hilera','Semáforo','Observaciones'];
+  const celda = v => {
+    const s = typeof v === 'number' ? String(v).replace('.', ',') : String(v == null ? '' : v);
+    return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  };
+  const lineas = [cab.join(';')].concat(registros.map(r => cols.map(c => celda(r[c])).join(';')));
+  const blob = new Blob(['﻿' + lineas.join('\n')], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'perdida-suelo-' + hoy() + '.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+});
+
+// ---------- Ajustes ----------
+function cargarAjustes(){
+  $('cfg-peso').value = cfg.pesoBaya; $('cfg-bandeja').value = cfg.kgBandeja;
+  $('cfg-largo').value = cfg.largo; $('cfg-dist').value = cfg.distancia;
+  $('cfg-verde').value = cfg.verde; $('cfg-amarillo').value = cfg.amarillo;
+  $('cfg-url').value = cfg.url;
+}
+$('guardar-cfg').addEventListener('click', () => {
+  const num = (id, def) => { const v = parseFloat(String($(id).value).replace(',', '.')); return isFinite(v) && v > 0 ? v : def; };
+  cfg.pesoBaya = num('cfg-peso', cfg.pesoBaya); cfg.kgBandeja = num('cfg-bandeja', cfg.kgBandeja);
+  cfg.largo = num('cfg-largo', cfg.largo); cfg.distancia = num('cfg-dist', cfg.distancia);
+  cfg.verde = num('cfg-verde', cfg.verde); cfg.amarillo = num('cfg-amarillo', cfg.amarillo);
+  cfg.url = $('cfg-url').value.trim();
+  escribir(LS.cfg, cfg); cargarAjustes(); mostrarConteo(); render();
+  aviso('Ajustes guardados');
+});
+$('probar').addEventListener('click', async () => {
+  const url = $('cfg-url').value.trim();
+  if (!url){ aviso('Pega primero la URL'); return; }
+  try {
+    const r = await fetch(url); const d = await r.json();
+    aviso(d.ok ? 'Conexión OK ✅' : 'Respondió con error');
+  } catch(e){ aviso('No hay conexión con esa URL'); }
+});
+
+// ---------- Inicio ----------
+$('fecha-resumen').value = hoy();
+$('fecha-registros').value = hoy();
+$('fecha-resumen').addEventListener('change', renderResumen);
+$('fecha-registros').addEventListener('change', renderRegistros);
+iniciarFormulario(); cargarAjustes(); mostrarConteo(); render();
+sincronizar(false);
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>

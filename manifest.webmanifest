@@ -1,0 +1,16 @@
+{
+  "name": "Pérdida de fruta en suelo",
+  "short_name": "Pérdida suelo",
+  "description": "Conteo de bayas en el suelo por metro lineal y estimación de pérdida por hilera y cuartel.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f2f4f7",
+  "theme_color": "#1f3a5f",
+  "lang": "es-CL",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
